@@ -1,0 +1,90 @@
+use meridian_retail;
+
+-- crud operations
+-- create, read, update, delete
+
+-- create
+   -- create a table : create table table_name
+   -- create data within the table : insert into table_name
+
+-- read : select.
+
+select *
+from orders;
+
+-- * : give all the columns in the output.
+
+select *
+from orders where order_id = 'MR-000086';
+
+-- where clause is used to filter out the rows.
+select *
+from orders where order_date = '2026-01-06';
+
+select order_id, product, order_date, delivery_date
+from orders;
+
+-- get all the order which haven't been delivered yet.
+-- 1994 orders haven't been delivered yet.
+select count(*)
+from orders where delivery_date is null;
+
+-- get all the orders which were placed after a particular date.
+select * 
+from orders where order_date > '2025-10-10';
+
+select order_id, product, order_date, delivery_date
+from orders
+where delivery_date is null
+order by order_id desc;
+
+select * 
+from human_reviews
+order by handling_minutes desc
+limit 5;
+
+
+-- get all the support cases which are of type delivery or billing and status is pending.
+select *
+from support_cases
+where (case_type = 'BILLING' or case_type = 'DELIVERY') and review_status = 'PENDING';
+
+
+-- cond1 or cond2 and cond3
+-- 5 + 6 * 2 => (5+6) * 2 or  5 + (6 * 2)
+
+
+select * 
+from support_cases
+where case_type = 'GENERAL' or case_type = 'DAMAGED' or case_type = 'DELIVERY';
+
+-- IN Operator.
+
+select * 
+from support_cases
+where case_type IN ('GENERAL', 'DAMAGED', 'DELIVERY');
+
+-- SQL is case-insensitive.
+-- select / SELECT / sElEcT
+
+select * 
+from orders
+where product = 'Standing desk Converter';
+
+-- ABC@GMAIL.COM
+-- ABc@gmail.com
+-- abc@gmail.com
+
+
+-- get all the support cases where customer_question contains the word refund.
+select * 
+from support_cases
+where customer_question LIKE '%refund%';
+
+-- % : any number of characters.
+-- _ : exactly one character.
+
+-- select *
+-- from ...
+-- where field like '%india_' 
+
