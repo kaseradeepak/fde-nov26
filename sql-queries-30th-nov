@@ -1,0 +1,123 @@
+select * 
+from human_reviews;
+-- where review_id = 'MHR-008006';
+
+
+-- count(*) : counts the number of rows.
+select count(*) 
+from human_reviews;
+
+-- give me the number of cases for which the human reviews were raised.
+select count(distinct case_id) as number_of_cases
+from human_reviews;
+
+-- case_id ==> multiple reviews.
+
+
+select * 
+from human_reviews
+where case_id = 'MCS-000007';
+
+
+select * 
+from human_reviews;
+
+-- count the number of human reviews.
+select count(*) 
+from human_reviews;
+
+-- count the number of unique case ids for which human reviews were raised.
+select count(distinct case_id) 
+from human_reviews;
+
+
+-- get the human reviews for which no decision was made.
+select *
+from human_reviews
+where decision IS NULL;
+
+-- get the number of human reviews per decision
+-- approved : 120
+-- rejected : 70
+-- escalated : 200
+
+-- create group based on decision.
+-- GROUP BY
+
+select decision, count(distinct case_id) as reviewed_cases_count 
+from human_reviews
+group by decision;
+
+-- Q: Which products have more than 1200 orders?
+
+-- WHERE : filter rows.
+-- HAVING : filter groups.
+
+select * from orders;
+
+select product, count(*) as number_of_orders
+from orders
+group by product
+having number_of_orders > 1200;
+
+-- Error Code: 1055. Expression #3 of 
+-- SELECT list is not in GROUP BY clause and contains nonaggregated column 
+-- 'meridian_retail.orders.order_date' which is not functionally dependent 
+-- on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by
+
+-- aggregate functions : sum, min, max, count, avg.
+
+-- after creating groups, we can only get the aggregate values or the group by columns from the gorup.
+
+
+select payment_status, count(*) as number_of_orders
+from orders
+group by payment_status
+order by number_of_orders desc;
+
+
+-- mesh chair
+-- headphones
+-- type c port
+
+-- paid
+-- pending
+-- failed
+
+-- select ...
+-- from orders
+-- group by product, payment_status
+
+SELECT reviewer_role,
+       COUNT(*) AS review_events,
+       MIN(handling_minutes) AS fastest_minutes,
+       MAX(handling_minutes) AS slowest_minutes,
+       ROUND(AVG(handling_minutes), 2) AS average_minutes
+FROM human_reviews
+GROUP BY reviewer_role
+ORDER BY average_minutes DESC, reviewer_role;
+
+select * 
+FROM human_reviews;
+
+-- CRUD 
+
+-- update
+update orders
+set product = 'Ergonomic Chair'
+where order_id = 'MR-000001';
+
+select *
+from orders;
+
+-- safe mode
+-- Error Code: 1175. You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column.  To disable safe mode, toggle the option in Preferences -> SQL Editor and reconnect.
+
+delete from orders
+where order_id = 'MR-000001';
+
+-- Error Code: 1451. Cannot delete or update a parent row: a foreign key constraint fails (`meridian_retail`.`support_cases`, CONSTRAINT `fk_support_cases_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`order_id`) ON DELETE RESTRICT ON UPDATE CASCADE)
+
+-- set SQL_SAFE_UPDATES = 0; -- disable the safe mode.
+
+-- safe mode restricts the update or delete operations without the WHERE clause.
