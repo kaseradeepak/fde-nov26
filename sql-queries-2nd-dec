@@ -1,0 +1,122 @@
+select * from support_cases
+where case_id = 'MCS-502';
+
+select * from human_reviews
+where case_id = 'MCS-502';
+
+select  support_cases.case_id, human_reviews.review_id, 
+		support_cases.review_status
+from support_cases -- left
+INNER JOIN human_reviews -- right 
+on support_cases.case_id = human_reviews.case_id;
+
+-- Error Code: 1052. Column 'case_id' in on clause is ambiguous
+
+-- Error Code: 1054. Unknown column 'human_reviews.review_status' in 'field list'
+
+select  sc.case_id, hr.review_id, 
+		sc.review_status
+from support_cases sc -- left
+INNER JOIN human_reviews hr -- right 
+on sc.case_id = hr.case_id;
+
+-- Error Code: 1066. Not unique table/alias: 'sc'
+-- INNER JOIN is same as only JOIN
+SELECT sc.case_id, review_status, review_id, decision
+FROM support_cases sc
+INNER JOIN human_reviews hr
+ON hr.case_id = sc.case_id
+where sc.case_id IN ('MCS-501', 'MCS-502') 
+order by sc.case_id;
+
+-- where clause filters the rows from the joined table.
+
+SELECT sc.case_id, review_status, review_id, decision
+FROM support_cases sc
+left JOIN human_reviews hr
+ON hr.case_id = sc.case_id
+where sc.case_id IN ('MCS-501', 'MCS-502') 
+order by sc.case_id;
+
+select count(*) from support_cases; -- 25000
+
+select count(*) from issue_records; -- 25000
+
+select * from issue_records;
+
+-- number of cases raised for human reviews will be lesser than total number of cases.
+select count(*) from human_reviews; -- 10000
+
+-- unique number of cases reviewed by humans.
+select count(distinct case_id) from human_reviews; -- 8000
+
+select count(*) as total_human_reviews,
+count(distinct hr.case_id) as reviewed_cases
+from issue_records ir
+inner join human_reviews hr
+on ir.case_id = hr.case_id;
+
+select ir.case_id, ir.issue_type, hr.decision, hr.handling_minutes
+from issue_records ir
+inner join human_reviews hr
+on ir.case_id = hr.case_id;
+
+select count(*) as total_joined_rows,
+count(distinct hr.case_id) as total_cases,
+count(hr.review_id) as reviewed_events
+from issue_records ir
+left join human_reviews hr
+on ir.case_id = hr.case_id;
+
+
+-- Show me all 25,000 cases. 
+-- Where a case has a review that names a validation rule, attach that review.
+
+-- support_cases table - 25000 cases.
+-- There's a human review present for that case_id.
+
+select * from human_reviews;
+
+
+select count(distinct sc.case_id) as cases,
+count(hr.review_id) as reviewed_events
+from support_cases sc
+left join human_reviews hr
+on sc.case_id = hr.case_id
+where hr.triggered_rule_id IS NOT NULL;  -- 3564 rows
+
+-- on clause get executed at the time of join.
+-- where clause gets executed on the joined table.
+
+select * from support_cases;
+
+select * from human_reviews;
+
+select count(distinct sc.case_id) as cases,
+count(hr.review_id) as reviewed_events
+from support_cases sc
+left join human_reviews hr
+on sc.case_id = hr.case_id and hr.triggered_rule_id IS NOT NULL; 
+
+select sc.case_id, hr.review_id, hr.triggered_rule_id, vr.condition_text
+from support_cases sc
+left join human_reviews hr
+on sc.case_id = hr.case_id and hr.triggered_rule_id IS NOT NULL
+join validation_rules vr
+on hr.triggered_rule_id = vr.rule_id;
+
+
+-- Show me all the cases where the case has a review and that names a validation rule.
+select sc.case_id, hr.review_id, hr.triggered_rule_id
+from support_cases sc
+inner join human_reviews hr
+on sc.case_id = hr.case_id and hr.triggered_rule_id IS NOT NULL; 
+
+
+-- case_id is the primary key for issue_records.
+-- can we store multiple issue records for a particular case in issue_records table ? -> NO
+
+-- If we want to store multiple issue records for a case 
+select * from issue_records;
+
+select * from human_reviews where case_id = 'MCS-000005';
