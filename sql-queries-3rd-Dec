@@ -1,0 +1,221 @@
+select * from issue_records;
+
+-- case_id is the PRIMARY KEY for issue_records table.
+
+select * from issue_records
+where case_id = 'MCS-502';
+
+-- There's a default index on PRIMARY KEY.
+
+-- case_id : xyz - 2 records
+
+INSERT INTO issue_records
+    (case_id, issue_type, issue_details, reported_delivery_date,
+     evidence_status, extract_generated_at)
+VALUES
+    ('MCS-502', 'MISSING_ITEM',
+     'Hypothetical second issue for the classroom demonstration.',
+     NULL, 'PENDING_PROOF', '2026-09-18 11:40:00');
+
+ 
+-- Error Code: 1062. Duplicate entry 'MCS-502' for key 'issue_records.PRIMARY'
+
+-- issue_records table should have its own primary key - issue_id
+-- add a new column in issue_records table - issue_id and make it the PK for the table.
+-- case_id will NO longer be the primary key for issue_records table rather it will act like a FOREIGN KEY.
+
+-- Before migrating the table, create a backup or temp table.
+create temporary table issue_records_temp_table
+SELECT case_id, issue_type, issue_details, reported_delivery_date,
+       evidence_status, extract_generated_at
+FROM issue_records;
+
+ALTER TABLE issue_records
+ADD COLUMN issue_id VARCHAR(16) NULL FIRST;
+
+select * from issue_records;
+
+
+-- 'MCS-000001'
+-- ISS-000001
+UPDATE issue_records
+SET issue_id = CONCAT('ISS-', SUBSTRING(case_id, 5));
+
+
+select @@SQL_SAFE_UPDATES;
+SET SQL_SAFE_UPDATES = 1;
+
+-- Error Code: 1175. 
+-- You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column.  
+-- To disable safe mode, toggle the option in Preferences -> SQL Editor and reconnect.
+
+
+-- as of now, have we marked the issue_id as the PK for the table ? => NO
+
+ALTER TABLE issue_records
+ADD INDEX idx_issue_records_case_id (case_id);
+
+ALTER TABLE issue_records
+DROP PRIMARY KEY,
+MODIFY issue_id VARCHAR(16) NOT NULL,
+ADD CONSTRAINT pk_issue_records PRIMARY KEY (issue_id);
+
+-- Error Code: 1553. Cannot drop index 'PRIMARY': needed in a foreign key constraint
+
+INSERT INTO issue_records
+    (issue_id, case_id, issue_type, issue_details, reported_delivery_date,
+     evidence_status, extract_generated_at)
+VALUES
+    ('ISS-093487', 'MCS-502', 'MISSING_ITEM',
+     'Hypothetical second issue for the classroom demonstration.',
+     NULL, 'PENDING_PROOF', '2026-09-18 11:40:00');
+     
+
+explain select * from issue_records
+where issue_id = 'ISS-093487'; 
+
+explain select * from issue_records
+where issue_id = 'ISS-093487'; 
+
+explain select * from issue_records
+where issue_type = 'MISSING_ITEM'; 
+
+-- without index : 24801
+-- with index : 2501
+
+select count(*) from issue_records
+where issue_type = 'MISSING_ITEM'; 
+
+ALTER TABLE issue_records
+ADD INDEX idx_issue_records_issue_type (issue_type);
+
+explain select * from human_reviews
+where reviewed_at = '2026-09-04 18:07:00';-- 9966
+
+explain select * from human_reviews
+where review_id = 'MHR-000003'; -- 1
+
+-- Get the cases which haven't been reviewed by a human yet.
+
+-- support_cases : 25000
+-- human_reviews : 10K reviews, 8K cases were reviewed
+
+-- Get the cases from support cases table for which NO entry exist in the human_reviews table.
+
+-- select * 
+-- from support_cases 
+-- where case_id not in (select case_id from human_reviews);
+
+-- subquery
+select count(*) 
+from support_cases
+where case_id NOT IN (select case_id from human_reviews);
+
+
+-- get all the support cases that don't have a corresponding entry in the human_reviews table.
+SELECT COUNT(*) AS cases_without_review
+FROM support_cases AS sc
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM human_reviews AS hr
+  WHERE hr.case_id = sc.case_id
+);
+
+
+-- WITH keyword.
+-- reviewed_case_ids : case_ids which are reviewed by humans. 8K
+
+select count(*) from issue_records; -- 25001
+
+select count(*) from human_reviews;
+
+select * from issue_records;
+select * from human_reviews;
+
+-- CTE : Common Table Expression
+-- WITH keyword allows us to write the sample / rough work data and give it some name, 
+-- so that we can use this data in the later query.
+
+-- WITH keyword is used to define a CTE - a temporary result which we can provide some name and use it later in the same query.
+WITH reviewed_case_ids AS (
+  SELECT DISTINCT case_id
+  FROM human_reviews
+)
+
+SELECT ir.issue_type,
+       COUNT(*) AS total_cases,
+       COUNT(rc.case_id) AS reviewed_cases
+FROM issue_records AS ir
+LEFT JOIN reviewed_case_ids AS rc
+  ON rc.case_id = ir.case_id
+GROUP BY ir.issue_type
+ORDER BY total_cases DESC, ir.issue_type;
+
+-- Error Code: 1146. Table 'meridian_retail.reviewed_case_ids' doesn't exist
+-- select * from reviewed_case_ids;
+
+WITH reviewed_case_ids AS (
+  SELECT DISTINCT case_id
+  FROM human_reviews
+),
+issue_coverage AS (
+  SELECT ir.issue_type,
+         COUNT(*) AS total_cases,
+         COUNT(rc.case_id) AS reviewed_cases
+  FROM issue_records AS ir
+  LEFT JOIN reviewed_case_ids AS rc
+    ON rc.case_id = ir.case_id
+  GROUP BY ir.issue_type
+)
+SELECT issue_type, total_cases, reviewed_cases,
+       ROUND(100.0 * reviewed_cases / total_cases, 1) AS pct_reviewed
+FROM issue_coverage
+ORDER BY total_cases DESC, issue_type;
+
+WITH rule_usage AS (
+  SELECT triggered_rule_id, COUNT(*) AS review_events
+  FROM human_reviews
+  WHERE triggered_rule_id IS NOT NULL
+  GROUP BY triggered_rule_id
+)
+SELECT vr.rule_id, vr.failure_route, ru.review_events
+FROM validation_rules AS vr
+LEFT JOIN rule_usage AS ru
+  ON ru.triggered_rule_id = vr.rule_id
+ORDER BY vr.rule_id;
+
+
+select avg(handling_minutes) from human_reviews;
+
+-- get all the reviews from human_reviews table with time > avg handling minutes.
+
+select * 
+from human_reviews
+where handling_minutes > (select avg(handling_minutes) from human_reviews);
+
+select * from human_reviews;
+
+-- get all the review for which handling_minutes > avg handling_minutes of that decision
+
+select * 
+from human_reviews hr
+where handling_minutes > (
+							select avg(handling_minutes) 
+							from human_reviews
+                            group by decision
+                            having decision = hr.decision 
+						);
+                        
+
+WITH avg_handling_minutes_per_decision AS (
+	select decision, avg(handling_minutes) as avg_handling_minutes
+    from human_reviews
+    group by decision
+)
+select *
+from human_reviews hr
+where handling_minutes > (
+							select avg_handling_minutes 
+							from avg_handling_minutes_per_decision
+                            where decision = hr.decision
+						) 
