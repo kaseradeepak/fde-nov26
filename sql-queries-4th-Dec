@@ -1,0 +1,79 @@
+------------------------ 4th Dec ------------------------------------
+
+
+select *
+from issue_records
+where case_id = 'MCS-000010';
+
+INSERT INTO issue_records
+    (issue_id, case_id, issue_type, issue_details,
+     reported_delivery_date, evidence_status, extract_generated_at)
+VALUES
+    ('ISS-13344', 'MCS-000010', 'MISSING_ITEM',
+     'Demo issue record',
+     NULL, 'PENDING_PROOF', '2026-09-18 11:40:00');
+
+select *
+from human_reviews
+where case_id = 'MCS-000010';
+
+-- select case_id, sum(handling_minutes) as total_handling_minutes
+-- from human_reviews
+-- group by case_id;
+
+
+select ir.case_id, sum(hr.handling_minutes) as total_handling_minutes
+from issue_records ir
+join human_reviews hr
+on hr.case_id = ir.case_id
+where hr.case_id = 'MCS-000010'; 
+
+WITH issue_records_summary as (
+	select case_id, count(*) as issue_count
+	from issue_records
+	group by case_id
+),
+human_reviews_summary as (
+	select case_id, 
+	count(*) as total_reviews, 
+	sum(handling_minutes) as total_handling_minutes
+	from human_reviews
+	group by case_id
+)
+select irs.case_id, hrs.total_handling_minutes
+from issue_records_summary irs
+join human_reviews_summary hrs
+on irs.case_id = hrs.case_id;
+
+select * from orders
+where order_id = 'MR-000001';
+
+update orders
+set payment_status = 'FAILED'
+where order_id = 'MR-000001';
+
+-- commit 
+-- autocommit
+
+select @@autocommit;
+
+-- By default autocommit is enabled.
+-- that means every write operation gets committed automatically.
+
+SET @@autocommit = 0;
+
+
+-- T1
+start transaction;
+
+select * from orders
+where order_id = 'MR-000011'; -- paid
+
+update orders
+set payment_status = 'FAILED'
+where order_id = 'MR-000011';
+
+-- .........
+
+commit;
+rollback;
