@@ -1,0 +1,37 @@
+select @@autocommit;
+
+SET @@autocommit = 1;
+
+select connection_id(); -- 10
+
+select @@transaction_isolation;
+
+-- Default isolation level in MYSQL is Repeatable Read.
+
+select CONNECTION_ID() as connection_id,
+@@autocommit as auto_commit,
+@@transaction_isolation as transaction_isolation_level;
+
+SET @@session.transaction_isolation = 'READ-UNCOMMITTED';
+
+SET @@session.transaction_isolation = 'SERIALIZABLE';
+
+select * from orders;
+
+-- T1 or session-1
+start transaction;
+
+select * 
+from orders
+where order_id = 'MR-000091';
+
+update orders
+set payment_status = 'PENDING'
+where order_id = 'MR-000091';
+
+update orders
+set payment_status = 'PENDING'
+where order_id = 'MR-000092';
+
+commit;
+rollback;
