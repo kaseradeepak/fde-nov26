@@ -1,0 +1,45 @@
+-- session-1
+
+use meridian_retail;
+
+-- root user.
+SELECT CURRENT_USER() AS logged_in_as, CURRENT_ROLE() AS active_role;
+
+-- customers table
+
+-- case_id, customer_id, full_name,
+-- email, phone, street_address,
+-- city, payment_reference, internal_note,
+-- assigned_team, case_status
+
+-- masked email 
+-- deepak.kasera@scaler.com
+-- de*****ra@scaler.com
+
+-- PII : Personal Identifiable Information
+
+show grants;
+
+-- setup script -- creating and setting up the user.
+
+-- create a role
+CREATE ROLE 'fde11_support_role'@'%';
+
+SELECT *
+FROM mysql.user
+WHERE user = 'fde11_support_role';
+
+GRANT SELECT ON meridian_retail.orders TO 'fde11_support_role'@'%';
+GRANT UPDATE ON meridian_retail.orders TO 'fde11_support_role'@'%';
+
+CREATE USER 'fde11_support_demo_user'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+-- fde11_support_demo_user, 'wE]/6cWT<sA]YmXrX].9'
+
+GRANT 'fde11_support_role'@'%' TO 'fde11_support_demo_user'@'localhost';
+SET DEFAULT ROLE 'fde11_support_role'@'%' TO 'fde11_support_demo_user'@'localhost';
+
+SHOW GRANTS FOR 'fde11_support_role'@'%';
+
+SHOW GRANTS FOR 'fde11_support_demo_user'@'localhost' USING 'fde11_support_role'@'%';
+
+-- read-uncommitted, readuncommitted, read_uncommitted
